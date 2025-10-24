@@ -1,0 +1,48 @@
+substitutions:
+  _REGION: europe-west1
+  _REPOSITORY: python-repo
+  _IMAGE_NAME: gmail-summarizer
+
+steps:
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - >
+        gcloud artifacts repositories create ${_REPOSITORY}
+        --repository-format=docker
+        --location=${_REGION}
+        --description="Repository for Gmail Automation" || true
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA'
+      - '.'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA'
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'jobs'
+      - 'deploy'
+      - 'gmail-automation-job'
+      - '--image'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA'
+      - '--region'
+      - '${_REGION}'
+      - '--set-secrets=/secrets/creds/credentials.json=gmail_credentials_json:latest'
+      - '--set-secrets=/secrets/token/token.pickle=gmail_token_pickle:latest'
+      - '--update-env-vars=GMAIL_CREDENTIALS_FILE=/secrets/creds/credentials.json,GMAIL_TOKEN_FILE=/secrets/token/token.pickle'
+
+images:
+  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA'
+
+options:
+  logging: CLOUD_LOGGING_ONLY

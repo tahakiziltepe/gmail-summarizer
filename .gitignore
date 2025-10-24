@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+
+.env
+
+.venv/
+venv/
+
+*.log
+
+filters.yaml
+
+credentials.json
+token.pickle
+
+GEMINI.md

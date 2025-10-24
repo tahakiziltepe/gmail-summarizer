@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.env
+
+token.pickle
+credentials.json
+
+**/.DS_Store
+
+GEMINI.md
+
+.git
+.gitignore
+
+*.log

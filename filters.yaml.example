@@ -1,0 +1,19 @@
+# Email filtering rules
+# A rule can include 'sender' and/or 'subject'.
+#
+# Filter keys ('sender_filter', 'subject_filter'):
+#   - 'equals': Must be an exact match (case-insensitive).
+#   - 'contains': The value only needs to appear within the text (default).
+#
+# If a filter key is not specified, 'contains' is assumed.
+
+rules:
+  # LinkedIn
+  ## LinkedIn Connections
+  - sender: "@linkedin.com"
+    subject: "you have a new invitation"
+    label: "LinkedIn/LinkedIn Connections"
+
+  # Amazon
+  - sender: "@amazon.com.tr"
+    label: "Amazon"
