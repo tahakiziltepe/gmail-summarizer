@@ -103,7 +103,7 @@ class GeminiService:
 
             ## Strict Classification Rules:
             1.  **Find Primary Purpose:** First, understand the *main reason* the email was sent.
-            2.  **Focus on Primary Purpose (Ana Fikir Kuralı):** You MUST classify based on the primary purpose. Do not be distracted by secondary elements. **An email that is primarily a notification (örn: "SIM Blokeniz Kalktı") but has a small promotional link or ad in the footer (örn: "Blogumuza göz atın" veya "Kampanyaları keşfet") bir "Reklam" maili DEĞİLDİR.** Sınıflandırmayı ana gövdeye ve mailin gönderilme nedenine göre yapın.
+            2.  **Focus on Primary Purpose:** You MUST classify based on the primary purpose. Do not be distracted by secondary elements. **An email that is primarily a notification but has a small promotional link or ad in the footer (e.g.: "Check out our blog posts" or "Explore our campaigns") is NOT a "Advertisement" email.** Do classification based on the main intent only.
             3.  **Strict Matching:** The primary purpose must strongly and unambiguously match *one specific* category.
             4.  **"none" is the Default:** If the primary purpose does not clearly fit any category, you MUST output "none". Do not guess or pick the "closest" match if it's not a strong fit.
             5.  **Output Format:** Your response must be *only* the chosen category key or the word "none". Do not add explanations, quotes, or any other text.
