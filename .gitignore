@@ -9,6 +9,7 @@ venv/
 *.log
 
 filters.yaml
+categories.yaml
 
 credentials.json
 token.pickle

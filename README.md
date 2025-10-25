@@ -52,6 +52,21 @@ Notes:
 - Matching is case-insensitive.
 - If a filter key is omitted, `contains` is assumed.
 
+### Optional: Content-based classification (independent of filters)
+You can enable content-based auto-labeling using `categories.yaml`. The app will use Gemini to classify each email into one of your category keys and, if matched, move it to the corresponding label. This runs as a fallback when no `filters.yaml` rule matches.
+
+Example `categories.yaml` (see also `categories.yaml.example`):
+```
+categories:
+  reklam:
+    label: "Reklam"
+```
+
+Notes:
+- Keys should be lowercase and concise (e.g., `reklam`).
+- You can add more categories later; the classifier always picks at most one key.
+- If no category fits, no classification label is applied.
+
 ## Usage (local)
 1) Adjust rules in `filters.yaml`.
 2) Run the app:
@@ -64,9 +79,11 @@ python main.py
 - For each email:
   - The service attempts to produce a summary using Gemini (in English).
   - A Telegram notification is sent with the summary.
-  - If a rule matched, the email is moved to the configured label and marked as read.
-  - If no rule matched, the email is still marked as read.
-- Telegram messages are sent in MarkdownV2 with proper escaping. The template text in notifications is currently Turkish (e.g., section titles), while the summary content itself is in English by default. You can customize the template in `src/processing.py`.
+  - Labeling priority:
+    1. If a `filters.yaml` rule matched, move to its label and mark as read.
+    2. Else, if `categories.yaml` classification matched, move to that label and mark as read.
+    3. Else, mark as read without moving.
+ - Telegram messages are sent in MarkdownV2 with proper escaping. The template text in notifications is currently English (e.g., section titles), and the summary content is also in English by default. You can customize the template in `src/processing.py`.
 
 ## Docker
 A simple container build is provided via `Dockerfile`.

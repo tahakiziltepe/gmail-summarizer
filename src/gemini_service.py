@@ -72,3 +72,57 @@ class GeminiService:
 
         except Exception as e:
             return f"An error occurred while obtaining a summary from the Gemini API: {e}"
+
+    def classify_text(self, text, categories):
+        """
+        Classifies the given text into one of the provided category keys using Gemini.
+
+        Args:
+            text (str): The email text to classify.
+            categories (list[str]): Allowed category keys (e.g., ["reklam"]).
+
+        Returns:
+            str | None: The selected category key from the provided list, or None
+            if no suitable category was found or on error.
+        """
+        if not self.model:
+            return None
+
+        if not text or not isinstance(text, str) or not categories:
+            return None
+
+        try:
+            allowed = ", ".join(categories)
+            prompt = f"""
+            You are an expert email classification system. Your task is to analyze the email content and determine if it *strongly* fits into ONE of the predefined categories.
+
+            Your default answer MUST be "none" unless a category is a clear, direct, and unambiguous match.
+
+            ## Allowed Categories (Keys):
+            {allowed}
+
+            ## Strict Classification Rules:
+            1.  **Find Primary Purpose:** First, understand the *main reason* the email was sent.
+            2.  **Focus on Primary Purpose (Ana Fikir Kuralı):** You MUST classify based on the primary purpose. Do not be distracted by secondary elements. **An email that is primarily a notification (örn: "SIM Blokeniz Kalktı") but has a small promotional link or ad in the footer (örn: "Blogumuza göz atın" veya "Kampanyaları keşfet") bir "Reklam" maili DEĞİLDİR.** Sınıflandırmayı ana gövdeye ve mailin gönderilme nedenine göre yapın.
+            3.  **Strict Matching:** The primary purpose must strongly and unambiguously match *one specific* category.
+            4.  **"none" is the Default:** If the primary purpose does not clearly fit any category, you MUST output "none". Do not guess or pick the "closest" match if it's not a strong fit.
+            5.  **Output Format:** Your response must be *only* the chosen category key or the word "none". Do not add explanations, quotes, or any other text.
+            
+            ## Email Content to Classify:
+            {text}
+            """
+
+            response = self.model.generate_content(prompt)
+            if hasattr(response, 'text') and response.text:
+                raw = response.text.strip().strip('"\'').lower()
+                # Normalize whitespace and newlines
+                key = raw.split()[0] if raw else ""
+                if key in [c.lower() for c in categories]:
+                    # Return the original-cased key if possible
+                    for c in categories:
+                        if c.lower() == key:
+                            return c
+                return None
+            return None
+        except Exception:
+            return None

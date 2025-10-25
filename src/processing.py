@@ -3,6 +3,7 @@ from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 from src.gemini_service import GeminiService
 from src.notifier import get_notifier
+from src.config import load_categories
 
 class EmailProcessor:
     """
@@ -19,6 +20,7 @@ class EmailProcessor:
         self.gmail_service = gmail_service
         self.rules = rules
         self.gemini_service = GeminiService()
+        self.categories = load_categories()  # Mapping: key -> label name
         try:
             self.notifier = get_notifier()
         except ValueError as e:
@@ -29,11 +31,17 @@ class EmailProcessor:
 
     def _prepare_labels(self):
         """
-        Retrieves or creates IDs for all labels used in the rules.
+        Retrieves or creates IDs for all labels used in the rules and categories.
         """
         if not self.rules:
+            # Still consider category labels even if no rules
+            rule_labels = []
+        else:
+            rule_labels = [rule['label'] for rule in self.rules if 'label' in rule]
+        category_labels = list(set(self.categories.values())) if self.categories else []
+        label_names = list(set(rule_labels + category_labels))
+        if not label_names:
             return {}
-        label_names = [rule['label'] for rule in self.rules if 'label' in rule]
         return self.gmail_service.get_or_create_labels(label_names)
 
     def _matches_rule(self, email_details, rule):
@@ -155,11 +163,20 @@ class EmailProcessor:
 
             target_label_name = None
             rule_matched = False
+            predicted_label_name = None
             for rule in self.rules:
                 if self._matches_rule(details, rule):
                     target_label_name = rule['label']
                     rule_matched = True
                     break
+
+            # If no rule matched, apply content-based classification (fallback)
+            if not rule_matched and email_body and email_body.strip() and self.categories:
+                predicted_key = self.gemini_service.classify_text(email_body, list(self.categories.keys()))
+                if predicted_key:
+                    predicted_label_name = self.categories.get(predicted_key)
+                    if predicted_label_name:
+                        target_label_name = predicted_label_name
             
             # Send notification
             if self.notifier:
@@ -183,6 +200,26 @@ class EmailProcessor:
                     print("--> Move completed and marked as read.")
                 else:
                     print(f"--> ERROR: Label '{target_label_name}' not found. Skipping.")
+            elif target_label_name:
+                # Classified but no rule matched: move accordingly
+                target_label_id = self.label_map.get(target_label_name)
+                if target_label_id:
+                    print(f"--> Classified. Moving to label '{target_label_name}'...")
+                    self.gmail_service.modify_message_labels(
+                        message_id,
+                        add_label_ids=[target_label_id],
+                        remove_label_ids=['INBOX', 'UNREAD']
+                    )
+                    print("--> Move completed and marked as read.")
+                else:
+                    print(f"--> ERROR: Classified label '{target_label_name}' not found. Skipping move.")
+                    # Mark as read even if move failed
+                    self.gmail_service.modify_message_labels(
+                        message_id,
+                        add_label_ids=[],
+                        remove_label_ids=['UNREAD']
+                    )
+                    print("--> Email marked as read.")
             else:
                 # Mark as read even if no rule matched
                 self.gmail_service.modify_message_labels(

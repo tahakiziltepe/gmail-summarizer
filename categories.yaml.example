@@ -1,0 +1,24 @@
+# Content-based classification categories (independent of filters.yaml)
+# Define category keys and the Gmail label to move matching emails into.
+# You can add more categories over time; keys should be lowercase and concise.
+#
+# Schema options:
+# 1) Mapping form (recommended):
+#
+# categories:
+#   reklam:
+#     label: "Reklam"
+#
+# 2) List form (also supported):
+#
+# categories:
+#   - key: "reklam"
+#     label: "Reklam"
+#
+# Notes:
+# - The classifier uses Gemini to pick exactly one of the provided keys.
+# - If none matches, no classification label is applied.
+
+categories:
+  reklam:
+    label: "Reklam"
