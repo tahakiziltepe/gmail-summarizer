@@ -112,3 +112,6 @@ Tip: For production, prefer storing secrets in Secret Manager and mounting/injec
 - Python version: 3.12
 - Default Gmail search query: `is:unread newer_than:7d`
 - MarkdownV2 escaping is applied for safe Telegram rendering.
+
+<img width="2307" height="1484" alt="mermaid-diagram-2025-12-13-165518" src="https://github.com/user-attachments/assets/9f22fc2b-3902-468d-9e3b-43ae75443afd" />
+
