@@ -20,7 +20,9 @@ class EmailProcessor:
         self.gmail_service = gmail_service
         self.rules = rules
         self.gemini_service = GeminiService()
-        self.categories = load_categories()  # Mapping: key -> label name
+        # TODO: Re-enable content-based classification in the future
+        # self.categories = load_categories()  # Mapping: key -> label name
+        self.categories = {}  # Temporarily disabled
         try:
             self.notifier = get_notifier()
         except ValueError as e:
@@ -163,20 +165,20 @@ class EmailProcessor:
 
             target_label_name = None
             rule_matched = False
-            predicted_label_name = None
             for rule in self.rules:
                 if self._matches_rule(details, rule):
                     target_label_name = rule['label']
                     rule_matched = True
                     break
 
+            # TODO: Re-enable content-based classification in the future
             # If no rule matched, apply content-based classification (fallback)
-            if not rule_matched and email_body and email_body.strip() and self.categories:
-                predicted_key = self.gemini_service.classify_text(email_body, list(self.categories.keys()))
-                if predicted_key:
-                    predicted_label_name = self.categories.get(predicted_key)
-                    if predicted_label_name:
-                        target_label_name = predicted_label_name
+            # if not rule_matched and email_body and email_body.strip() and self.categories:
+            #     predicted_key = self.gemini_service.classify_text(email_body, list(self.categories.keys()))
+            #     if predicted_key:
+            #         predicted_label_name = self.categories.get(predicted_key)
+            #         if predicted_label_name:
+            #             target_label_name = predicted_label_name
             
             # Send notification
             if self.notifier:
@@ -200,19 +202,6 @@ class EmailProcessor:
                     print("--> Move completed and marked as read.")
                 else:
                     print(f"--> ERROR: Label '{target_label_name}' not found. Skipping.")
-            elif target_label_name:
-                # Classified but no rule matched: move accordingly
-                target_label_id = self.label_map.get(target_label_name)
-                if target_label_id:
-                    print(f"--> Classified. Moving to label '{target_label_name}'...")
-                    self.gmail_service.modify_message_labels(
-                        message_id,
-                        add_label_ids=[target_label_id],
-                        remove_label_ids=['INBOX', 'UNREAD']
-                    )
-                    print("--> Move completed and marked as read.")
-                else:
-                    print(f"--> ERROR: Classified label '{target_label_name}' not found. Skipping move.")
                     # Mark as read even if move failed
                     self.gmail_service.modify_message_labels(
                         message_id,
@@ -221,7 +210,7 @@ class EmailProcessor:
                     )
                     print("--> Email marked as read.")
             else:
-                # Mark as read even if no rule matched
+                # No rule matched - just mark as read without moving
                 self.gmail_service.modify_message_labels(
                     message_id,
                     add_label_ids=[],

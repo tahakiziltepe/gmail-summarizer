@@ -4,7 +4,8 @@ This service processes emails in your Gmail inbox based on predefined rules. For
 
 Key features:
 - Summarization for all emails: Every email is summarized via the Gemini API (English by default) and sent to Telegram.
-- Labeling on rule match: If a rule matches, the email is moved to the configured Gmail label and marked as read (notification includes Sender, Subject, Date, and the moved label).
+- Rule-based labeling: If a rule matches, the email is moved to the configured Gmail label and marked as read (notification includes Sender, Subject, Date, and the moved label).
+- Non-matching emails: Emails that don't match any rule are only marked as read without being moved to any label.
 
 ## Architecture
 - `main.py`: Application entry point
@@ -52,20 +53,10 @@ Notes:
 - Matching is case-insensitive.
 - If a filter key is omitted, `contains` is assumed.
 
-### Optional: Content-based classification (independent of filters)
-You can enable content-based auto-labeling using `categories.yaml`. The app will use Gemini to classify each email into one of your category keys and, if matched, move it to the corresponding label. This runs as a fallback when no `filters.yaml` rule matches.
+### Optional: Content-based classification (currently disabled)
+Content-based auto-labeling using `categories.yaml` is temporarily disabled. This feature allowed the app to use Gemini to classify emails into categories when no `filters.yaml` rule matched. This functionality may be re-enabled in future versions.
 
-Example `categories.yaml` (see also `categories.yaml.example`):
-```
-categories:
-  reklam:
-    label: "Reklam"
-```
-
-Notes:
-- Keys should be lowercase and concise (e.g., `reklam`).
-- You can add more categories later; the classifier always picks at most one key.
-- If no category fits, no classification label is applied.
+For now, only rule-based filtering from `filters.yaml` is active.
 
 ## Usage (local)
 1) Adjust rules in `filters.yaml`.
@@ -79,10 +70,9 @@ python main.py
 - For each email:
   - The service attempts to produce a summary using Gemini (in English).
   - A Telegram notification is sent with the summary.
-  - Labeling priority:
-    1. If a `filters.yaml` rule matched, move to its label and mark as read.
-    2. Else, if `categories.yaml` classification matched, move to that label and mark as read.
-    3. Else, mark as read without moving.
+  - Labeling behavior:
+    1. If a `filters.yaml` rule matches, move to its label and mark as read.
+    2. If no rule matches, only mark as read without moving to any label.
  - Telegram messages are sent in MarkdownV2 with proper escaping. The template text in notifications is currently English (e.g., section titles), and the summary content is also in English by default. You can customize the template in `src/processing.py`.
 
 ## Docker
